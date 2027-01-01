@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Videos - Daniel Oluwabiyi Oluwatunmise</title>
+    <meta name="description" content="Videos from Daniel Oluwabiyi Oluwatunmise about his journey to becoming an Electrical/Electronic Engineer.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="index.css?v=3">
+    <script>if ("IntersectionObserver" in window) document.documentElement.classList.add("js-reveal");</script>
+    <style>
+        .videos-intro {
+            max-width: var(--max-width);
+            margin: 0 auto 22px;
+            text-align: center;
+        }
+
+        #videos-status {
+            min-height: 1.4em;
+            margin: 0 auto 16px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .videos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 18px;
+            max-width: var(--max-width);
+            margin: 0 auto;
+        }
+
+        .video-card {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--card-dark);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+        }
+
+        .video-card video {
+            display: block;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #000;
+        }
+
+        .video-body {
+            padding: 14px 16px 16px;
+        }
+
+        .video-body h3 {
+            margin: 0 0 6px;
+            padding: 0;
+            border: 0;
+            font-size: 1.05rem;
+            text-align: left;
+        }
+
+        .video-date {
+            margin: 0 0 8px;
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        .video-desc {
+            margin: 0;
+            font-size: 0.92rem;
+            white-space: pre-line;
+        }
+    </style>
+</head>
+<body>
+    <button id="theme-toggle" onclick="toggleTheme()">☀ Light mode</button>
+
+    <nav class="site-nav">
+        <div class="nav-row">
+            <a href="index.html#education" class="nav-link">Education</a>
+            <span class="nav-sep">|</span>
+            <a href="index.html#skills" class="nav-link">Skills</a>
+            <span class="nav-sep">|</span>
+            <a href="index.html#projects" class="nav-link">Projects</a>
+        </div>
+        <div class="nav-row">
+            <a href="my-hobbies.html" class="nav-link">Hobbies</a>
+            <span class="nav-sep">|</span>
+            <a href="videos.html" class="nav-link active">Videos</a>
+            <span class="nav-sep">|</span>
+            <a href="index.html#contact" class="nav-link">Contact</a>
+        </div>
+    </nav>
+
+    <h1>My Videos</h1>
+    <p class="videos-intro">My journey to becoming an Electrical/Electronic Engineer: lessons, projects and progress.</p>
+
+    <p id="videos-status" role="status" aria-live="polite"></p>
+    <div id="videos-grid" class="videos-grid"></div>
+
+    <footer>
+        <a href="index.html">← Back to home</a> · <a href="admin.html" rel="nofollow">Admin</a>
+    </footer>
+    <footer>Copyright © 2026 Daniel Oluwabiyi Oluwatunmise, all rights reserved.</footer>
+
+    <button id="back-to-top" aria-label="Back to top">↑</button>
+
+    <script src="supabase-config.js?v=1"></script>
+    <script src="script.js?v=3"></script>
+    <script src="guide.js?v=4" defer></script>
+    <script src="visitors.js?v=5" defer></script>
+    <script>
+        (function () {
+            'use strict';
+            var cfg = window.SUPABASE_SETTINGS || {};
+            var statusEl = document.getElementById('videos-status');
+            var grid = document.getElementById('videos-grid');
+
+            if (!cfg.url || !cfg.key) {
+                statusEl.textContent = 'Videos are coming soon.';
+                return;
+            }
+
+            var base = String(cfg.url).replace(/\/+$/, '');
+            var headers = { apikey: cfg.key };
+            if (/^eyJ/.test(cfg.key)) headers.Authorization = 'Bearer ' + cfg.key;   // older "anon" keys are tokens
+
+            function publicUrl(path) {
+                return base + '/storage/v1/object/public/videos/' + String(path).split('/').map(encodeURIComponent).join('/');
+            }
+
+            function makeCard(row) {
+                var card = document.createElement('div');
+                card.className = 'video-card';
+
+                var video = document.createElement('video');
+                video.controls = true;
+                video.setAttribute('playsinline', '');
+                video.preload = 'metadata';
+                video.src = publicUrl(row.file_path) + '#t=0.1';              // shows the first frame as the picture
+                video.setAttribute('aria-label', 'Video: ' + row.title);
+                video.appendChild(document.createTextNode('Your browser cannot play this video.'));
+
+                var body = document.createElement('div');
+                body.className = 'video-body';
+
+                var title = document.createElement('h3');
+                title.textContent = row.title;
+
+                var date = document.createElement('p');
+                date.className = 'video-date';
+                var d = new Date(row.created_at);
+                date.textContent = isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+                body.appendChild(title);
+                body.appendChild(date);
+                if (row.description) {
+                    var desc = document.createElement('p');
+                    desc.className = 'video-desc';
+                    desc.textContent = row.description;
+                    body.appendChild(desc);
+                }
+
+                card.appendChild(video);
+                card.appendChild(body);
+                return card;
+            }
+
+            statusEl.textContent = 'Loading videos…';
+
+            fetch(base + '/rest/v1/videos?select=id,title,description,file_path,created_at&order=created_at.desc&limit=50', { headers: headers })
+                .then(function (res) {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.json();
+                })
+                .then(function (rows) {
+                    if (!Array.isArray(rows) || !rows.length) {
+                        statusEl.textContent = 'No videos yet. Please check back soon.';
+                        return;
+                    }
+                    statusEl.textContent = '';
+                    rows.forEach(function (row) { grid.appendChild(makeCard(row)); });
+                })
+                .catch(function () {
+                    statusEl.textContent = 'The videos could not be loaded right now. Please try again later.';
+                });
+        })();
+    </script>
+</body>
+</html>
